@@ -187,6 +187,13 @@ class CSVSinkConnector(MTCDeserializersMixin):
                 continue
             self.print_message(message)
 
+            # Replayed start events must not reset the timestamp or truncate open files.
+            if record and message.value['id'] == self.start_id:
+                if message.value['value'] in (self.current[self.start_id], 'UNAVAILABLE'):
+                    continue
+                # A different job started before the previous stop arrived.
+                self.close_save_files(save_mode)
+
             # copy 'current' to 'previous', updates current state and saves it
             if message.value['id'] in self.meta_data or message.value['id'] in self.ids:
                 self.previous = self.current.copy()
